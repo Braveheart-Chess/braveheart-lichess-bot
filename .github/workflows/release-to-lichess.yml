@@ -4,7 +4,7 @@ name: Release to Lichess
 # cut by Release Please (release-please.yml) when its PR is merged, so merging
 # that PR is the reviewed act that changes what the bot plays.
 #
-# jaws's container-release.yml builds an image from the
+# JWall Engineering's container-release.yml builds an image from the
 # engine release pinned in jaws.yaml (the engine
 # repository's Linux asset, checksum-verified, smoke-tested, never rebuilt)
 # and this release's config.yml, tags it <pin>-<config digest>, pushes it to
@@ -25,7 +25,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: Jaws-Platform/jaws/.github/workflows/container-release.yml@v0.76.0
+    uses: JWall-Engineering/platform/.github/workflows/container-release.yml@live
     with:
       project: braveheart-bot
     permissions:

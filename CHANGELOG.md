@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.2.2...v0.2.3) (2026-11-30)
+
+
+### Documentation
+
+* **repo:** name JWall Engineering LLC as the copyright holder ([#27](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/27)) ([1d89bfa](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/1d89bfa8ac3875df3d43c4991a439c1505f55ab0))
+
 ## [0.2.2](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.2.1...v0.2.2) (2026-11-29)
 
 

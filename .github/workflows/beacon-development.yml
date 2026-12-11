@@ -68,11 +68,24 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     needs: build
-    runs-on: [self-hosted, linux, x64, jaws-beacon-private]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       id-token: write
     steps:
+      - name: Install the pinned JAWS Core client and OCI tooling
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          archive=jaws-core-v0.21.0-linux-amd64.tar.gz
+          checksum=24941c47351ba129b836dc35b6ddfd5a391b9ce35b4d1b852ca466d9b814da97
+          core="$(mktemp -d "$RUNNER_TEMP/jaws-core.XXXXXX")"
+          cd "$core"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/Jaws-Platform/core/releases/download/v0.21.0/$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" jaws
+          printf '%s\n' "$core" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
@@ -86,11 +99,19 @@ jobs:
           test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
           test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"
       - name: Publish and submit the verified image
+        id: publication
         uses: Jaws-Platform/core/.github/actions/publish-image@0d8bc9923ae121e3f693ff5cbd75fe14a49fb4d3 # v0.21.0
         with:
-          binding: ${{ secrets.JAWS_BEACON_DEVELOPMENT_BINDING }}
+          binding: ${{ secrets.JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING }}
           archive: ${{ runner.temp }}/braveheart-candidate/image.oci.tar
           tag: ci-${{ github.run_id }}
           digest: ${{ needs.build.outputs.digest }}
           evidence-digest: ${{ needs.build.outputs.evidence }}
           request-id: braveheart-ci-${{ github.run_id }}
+      - name: Record the digest and Beacon release ID
+        env:
+          IMAGE_DIGEST: ${{ steps.publication.outputs.digest }}
+          RELEASE_ID: ${{ steps.publication.outputs.release-id }}
+        run: |
+          printf 'Development image %s\n\nBeacon release %s\n' \
+            "$IMAGE_DIGEST" "$RELEASE_ID" >> "$GITHUB_STEP_SUMMARY"

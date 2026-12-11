@@ -106,7 +106,7 @@ def self_game(binary, cwd, options):
                 if board.is_game_over():
                     break
                 engine = white if board.turn == chess.WHITE else black
-                move = engine.play(board, chess.engine.Limit(depth=5), game=game).move
+                move = engine.play(board, chess.engine.Limit(depth=10), game=game).move
                 if move not in board.legal_moves:
                     raise ValueError("The packaged engine produced an illegal move")
                 board.push(move)

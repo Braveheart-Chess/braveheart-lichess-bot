@@ -27,3 +27,19 @@ publishing the image to Development ECR. The workflow’s stable run ID binds
 its immutable ECR tag, submitted digest and request ID. If the publishing job
 fails, rerun that job to reuse the same image archive. A different candidate
 starts a new workflow run.
+
+## Platform V2 deployment
+
+`project.hcl` declares the named `release` operation and its acceptance
+check. The platform owner grants the route, image source and service.
+CI continues to build the engine release selected in `jaws.yaml` and submit
+the finished image digest once. Engine strength evaluation runs in the
+engine repository.
+
+An enrolled worker runs `beacon/acceptance.py --stage dev|prod --image DIGEST RECEIPT`
+using the owner-pinned acceptance revision. The normal pin is the bot source
+revision associated with the submitted image. The handler
+supplies the stage, running image and engine digests, readiness, singleton
+status and the independently verified archived game. Development uses the
+offline game. Production verifies a live Lichess game and pins both archive
+object versions. The check reads the receipt and weights lock locally.

@@ -1,0 +1,96 @@
+name: Publish a Braveheart Development candidate
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: braveheart-beacon-development
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.archive.outputs.artifact-id }}
+      digest: ${{ steps.identity.outputs.digest }}
+      evidence: ${{ steps.identity.outputs.evidence }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Jaws-Platform/jaws
+          ref: 14a4cb44304e477aa9c45dc751103a766e815388
+          path: jaws-template
+          persist-credentials: false
+          sparse-checkout: src/jaws/kinds/lichess_bot
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo python3-yaml
+          docker buildx create --driver docker-container --use
+      - name: Build the selected published engine into the bot image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          /usr/bin/python3 beacon/build.py jaws-template/src/jaws/kinds/lichess_bot \
+            "$RUNNER_TEMP/braveheart-engine" "$RUNNER_TEMP/braveheart-candidate"
+      - name: Verify the exact image in offline mode
+        id: identity
+        run: |
+          output="$RUNNER_TEMP/braveheart-candidate"
+          /usr/bin/python3 beacon/verify_image.py "$output"
+          digest="$(jq -er .image_digest "$output/evidence.json")"
+          evidence="$(sha256sum "$output/evidence.json" | cut -d' ' -f1)"
+          {
+            printf 'digest=%s\n' "$digest"
+            printf 'evidence=sha256:%s\n' "$evidence"
+          } >> "$GITHUB_OUTPUT"
+      - name: Preserve the image and its verification record for the publishing job
+        id: archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: braveheart-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/braveheart-candidate/image.oci.tar
+            ${{ runner.temp }}/braveheart-candidate/evidence.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: [self-hosted, linux, x64, jaws-beacon-private]
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/braveheart-candidate
+      - name: Verify the build evidence after transfer
+        env:
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_EVIDENCE: ${{ needs.build.outputs.evidence }}
+        run: |
+          evidence="$RUNNER_TEMP/braveheart-candidate/evidence.json"
+          test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
+          test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"
+      - name: Publish and submit the verified image
+        uses: Jaws-Platform/core/.github/actions/publish-image@0d8bc9923ae121e3f693ff5cbd75fe14a49fb4d3 # v0.21.0
+        with:
+          binding: ${{ secrets.JAWS_BEACON_DEVELOPMENT_BINDING }}
+          archive: ${{ runner.temp }}/braveheart-candidate/image.oci.tar
+          tag: ci-${{ github.run_id }}
+          digest: ${{ needs.build.outputs.digest }}
+          evidence-digest: ${{ needs.build.outputs.evidence }}
+          request-id: braveheart-ci-${{ github.run_id }}

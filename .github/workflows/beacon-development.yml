@@ -59,8 +59,7 @@ jobs:
             printf 'digest=%s\n' "$digest"
             printf 'evidence=sha256:%s\n' "$evidence"
           } >> "$GITHUB_OUTPUT"
-      - name: Preserve the image and its verification record for the publishing job
-        if: github.event_name == 'workflow_dispatch'
+      - name: Preserve the image and its verification record
         id: archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -69,8 +68,38 @@ jobs:
             ${{ runner.temp }}/braveheart-candidate/image.oci.tar
             ${{ runner.temp }}/braveheart-candidate/evidence.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.event_name == 'pull_request' && 1 || 14 }}
           compression-level: 0
+
+  verify-transfer:
+    if: github.event_name == 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - &require_candidate_id
+        name: Require one build artifact ID
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+      - &download_candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/braveheart-candidate
+          merge-multiple: true
+      - &verify_candidate
+        name: Verify the build evidence after transfer
+        env:
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_EVIDENCE: ${{ needs.build.outputs.evidence }}
+        run: |
+          candidate="$RUNNER_TEMP/braveheart-candidate"
+          test -s "$candidate/image.oci.tar"
+          evidence="$candidate/evidence.json"
+          test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
+          test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"
 
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -93,18 +122,9 @@ jobs:
           printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
           tar -xzf "$archive" jaws
           printf '%s\n' "$core" >> "$GITHUB_PATH"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact-id }}
-          path: ${{ runner.temp }}/braveheart-candidate
-      - name: Verify the build evidence after transfer
-        env:
-          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
-          EXPECTED_EVIDENCE: ${{ needs.build.outputs.evidence }}
-        run: |
-          evidence="$RUNNER_TEMP/braveheart-candidate/evidence.json"
-          test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
-          test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"
+      - *require_candidate_id
+      - *download_candidate
+      - *verify_candidate
       - name: Publish and submit the verified image
         id: publication
         uses: Jaws-Platform/core/.github/actions/publish-image@0d8bc9923ae121e3f693ff5cbd75fe14a49fb4d3 # v0.21.0

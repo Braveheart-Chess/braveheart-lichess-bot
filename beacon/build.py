@@ -57,10 +57,12 @@ def main():
     shutil.copyfile(ROOT / "beacon/bot.py", context / "beacon_bot.py")
     shutil.copyfile(ROOT / "beacon/weights.json", context / "braveheart-weights.json")
     dockerfile = (args.template_dir / "Dockerfile").read_text()
-    (context / "Dockerfile").write_text(dockerfile + """
-COPY --chmod=0444 beacon_bot.py braveheart-weights.json /opt/
-ENTRYPOINT ["python", "/opt/beacon_bot.py"]
-""")
+    entrypoint = 'ENTRYPOINT ["python", "/opt/entrypoint.py"]'
+    if dockerfile.count(entrypoint) != 1:
+        parser.error("The pinned JAWS template no longer has the expected entrypoint.")
+    offline_entrypoint = """COPY --chmod=0444 beacon_bot.py braveheart-weights.json /opt/
+ENTRYPOINT ["python", "/opt/beacon_bot.py"]"""
+    (context / "Dockerfile").write_text(dockerfile.replace(entrypoint, offline_entrypoint))
     commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
     uri = f"https://github.com/{manifest['repository']}"
     run("docker", "buildx", "build", "--platform", "linux/amd64", "--provenance=mode=min",

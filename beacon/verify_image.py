@@ -45,6 +45,7 @@ def smoke(output):
         raise ValueError("Loaded image config does not match the selected OCI manifest")
     settings = inputs["engine_settings"]
     flags = ("--pull", "never", "--network", "none", "--platform", "linux/amd64",
+             "--tmpfs", "/tmp:rw,mode=1777,size=64m",
              "--env", "LICHESS_ENABLED=false", "--env", f"ENGINE_HASH_MB={settings['hash_mb']}",
              "--env", f"ENGINE_MOVE_OVERHEAD_MS={settings['move_overhead_ms']}")
     missing_secret = subprocess.run(["docker", "run", "--rm", *flags, tag], capture_output=True,
@@ -56,6 +57,9 @@ def smoke(output):
     try:
         deadline = time.monotonic() + 30
         while READY not in command("docker", "logs", container, timeout=10).splitlines():
+            if command("docker", "inspect", "--format", "{{.State.Running}}", container).strip() != "true":
+                logs = subprocess.run(["docker", "logs", container], check=True, capture_output=True, text=True)
+                raise ValueError("Offline service exited: " + logs.stderr.strip())
             if time.monotonic() >= deadline:
                 raise ValueError("Offline readiness timed out")
             time.sleep(0.25)

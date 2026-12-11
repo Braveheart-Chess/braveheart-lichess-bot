@@ -16,7 +16,9 @@ behavior.
 
 Pull requests that change the candidate build run the offline verifier on a
 GitHub-hosted Linux runner. It hashes the loaded image config and checks it
-against the selected OCI manifest before starting the container.
+against the selected OCI manifest before starting the container. A separate
+pull request job downloads the exact build artifact and runs the same transfer
+checks as the publishing job, without AWS credentials.
 
 The owner supplies the protected `JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING`
 secret for the manual workflow on protected `main`. The GitHub-hosted

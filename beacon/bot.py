@@ -21,9 +21,9 @@ from lib.config import load_config
 
 
 READY = "Braveheart offline service ready"
-# White must promote and both sides must play. This bounded endgame is a smoke
-# test of engine startup and move exchange, independent of playing strength.
-POSITION = "8/P7/8/8/8/2K5/8/4k3 w - - 0 1"
+# There is a forced mate in two with one black reply. Starting from a short
+# endgame exercises both engines and move exchange without a strength test.
+POSITION = "k7/8/8/2K5/8/8/8/1Q6 w - - 0 1"
 WEIGHTS_LOCK = Path("/opt/braveheart-weights.json")
 UCI_TIMEOUT = 10
 

@@ -14,10 +14,14 @@ validates config and UCI, then plays both sides of a short endgame until a
 chess result. Live mode uses the original Lichess entrypoint and its drain
 behavior.
 
-The owner supplies the protected `JAWS_BEACON_DEVELOPMENT_BINDING` secret and a
-dedicated ephemeral Linux publishing runner reachable from the private Beacon
-endpoint. Restrict the runner to this workflow on protected `main`. It needs
-Docker-compatible registry copy tools, the AWS CLI, Python and `jq`. The
-workflow’s stable run ID binds its immutable ECR tag, submitted digest and
-request ID. If the publishing job fails, rerun that job to reuse the same
-image archive. A different candidate starts a new workflow run.
+Pull requests that change the candidate build run the offline verifier on a
+GitHub-hosted Linux runner. It hashes the loaded image config and checks it
+against the selected OCI manifest before starting the container.
+
+The owner supplies the protected `JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING`
+secret for the manual workflow on protected `main`. The GitHub-hosted
+publishing job uses AWS IAM to submit the digest to the public Beacon API after
+publishing the image to Development ECR. The workflow’s stable run ID binds
+its immutable ECR tag, submitted digest and request ID. If the publishing job
+fails, rerun that job to reuse the same image archive. A different candidate
+starts a new workflow run.

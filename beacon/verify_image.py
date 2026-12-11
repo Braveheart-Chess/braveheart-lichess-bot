@@ -12,8 +12,8 @@ from pathlib import Path
 READY = "Braveheart offline service ready"
 
 
-def command(*args, timeout=120):
-    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout).stdout
+def command(*args, timeout=120, text=True):
+    return subprocess.run(args, check=True, capture_output=True, text=text, timeout=timeout).stdout
 
 
 def manifest(archive, digest):
@@ -41,19 +41,23 @@ def smoke(output):
     tag = "braveheart-offline-smoke:" + digest.split(":")[1]
     command("skopeo", "copy", "--override-os", "linux", "--override-arch", "amd64",
             f"oci-archive:{archive_path}", f"docker-daemon:{tag}")
-    if command("docker", "image", "inspect", tag, "--format", "{{.Id}}").strip() != config_id:
+    loaded_config = command("skopeo", "inspect", "--raw", "--config", f"docker-daemon:{tag}", text=False)
+    if "sha256:" + hashlib.sha256(loaded_config).hexdigest() != config_id:
         raise ValueError("Loaded image config does not match the selected OCI manifest")
+    # Docker's containerd store can identify the loaded image by its manifest.
+    # Use the daemon's own identifier to launch and identify the tested container.
+    image_id = command("docker", "image", "inspect", tag, "--format", "{{.Id}}").strip()
     settings = inputs["engine_settings"]
     flags = ("--pull", "never", "--network", "none", "--platform", "linux/amd64",
              "--tmpfs", "/tmp:rw,mode=1777,size=64m",
              "--env", "LICHESS_ENABLED=false", "--env", f"ENGINE_HASH_MB={settings['hash_mb']}",
              "--env", f"ENGINE_MOVE_OVERHEAD_MS={settings['move_overhead_ms']}")
-    missing_secret = subprocess.run(["docker", "run", "--rm", *flags, tag], capture_output=True,
+    missing_secret = subprocess.run(["docker", "run", "--rm", *flags, image_id], capture_output=True,
                                     text=True, timeout=30)
     if missing_secret.returncode == 0 or "required stage secret did not resolve" not in missing_secret.stderr:
         raise ValueError("An absent Development secret must prevent offline startup")
     container = command("docker", "run", "-d", "--restart", "no", *flags, "--env",
-                        "LICHESS_TOKEN=offline-smoke-fixture", tag).strip()
+                        "LICHESS_TOKEN=offline-smoke-fixture", image_id).strip()
     try:
         deadline = time.monotonic() + 30
         while READY not in command("docker", "logs", container, timeout=10).splitlines():
@@ -67,7 +71,7 @@ def smoke(output):
                                       timeout=90))
         [observed] = json.loads(command("docker", "inspect", container))
         if (not observed["State"]["Running"] or observed["RestartCount"] != 0
-                or observed["Image"] != config_id or observed["HostConfig"]["NetworkMode"] != "none"):
+                or observed["Image"] != image_id or observed["HostConfig"]["NetworkMode"] != "none"):
             raise ValueError("Offline service lost health, digest or network isolation")
     finally:
         command("docker", "rm", "-f", container, timeout=20)
@@ -86,7 +90,10 @@ def main():
     try:
         evidence = smoke(args.output)
     except subprocess.CalledProcessError as exc:
-        parser.exit(1, (exc.stderr or exc.stdout or str(exc)).strip() + "\n")
+        message = exc.stderr or exc.stdout or str(exc)
+        if isinstance(message, bytes):
+            message = message.decode(errors="replace")
+        parser.exit(1, message.strip() + "\n")
     target = args.output / "evidence.json"
     target.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
     print(target)

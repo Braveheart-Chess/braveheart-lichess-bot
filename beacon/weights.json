@@ -1,0 +1,8 @@
+{
+  "engine_version": "v0.54.0",
+  "executable_sha256": "sha256:5d7c4037969a5dd93582ac1742f98e21b602c43e5c2ac5b2699c863c4d07ec6d",
+  "net_id": "net8x160-l050-r43390801430",
+  "offset": 125157,
+  "length": 3163200,
+  "weights_sha256": "sha256:8ea67605f98048d78167e659387627396a256e54ecc1e9e94e9c5fbe04dd556c"
+}

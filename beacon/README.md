@@ -1,10 +1,10 @@
 # Braveheart Development image
 
 The bot’s manually triggered Beacon workflow builds the published engine selected
-in `jaws.yaml` and publishes one OCI digest. It reports the platform manifest,
+in `beacon/weights.json` and publishes one OCI digest. It reports the platform manifest,
 engine executable and effective weights hashes, and the result of an isolated
 short self-game. The weights lock records the published engine’s embedded net.
-Update it alongside an engine pin change using the published engine bytes and
+Update the version and hashes together using the published engine bytes and
 the engine’s UCI acknowledgement of the selected net.
 
 `LICHESS_ENABLED=false` starts the service offline. The Development host still
@@ -32,7 +32,7 @@ starts a new workflow run.
 
 `project.hcl` declares the named `release` operation and its acceptance
 check. The platform owner grants the route, image source and service.
-CI continues to build the engine release selected in `jaws.yaml` and submit
+CI continues to build the engine release selected in `beacon/weights.json` and submit
 the finished image digest once. Engine strength evaluation runs in the
 engine repository.
 

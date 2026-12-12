@@ -37,16 +37,16 @@ process may hold a token at a time.
   place of `__VERSION__`; `npm test` checks.
 - A UCI option set under `engine.uci_options` must be one the engine
   advertises; `./run.sh --check` checks against the pinned release.
-- Merging a change does not deploy it; the next release does. See
+- Beacon handles deployment separately from releases. See
   [The deployed bot](README.md#the-deployed-bot).
 
 ## Moving to a new engine release
 
 1. Check it: `BRAVEHEART_VERSION=v0.55.0 ./run.sh --check`.
-2. Change `container-image.artifact.version` in `jaws.yaml`
+2. Update `engine_version` and the [weights lock](beacon/README.md) in `beacon/weights.json`
    in a `feat` pull request that says what the release changes (link its release
    notes) and quotes the check.
-3. After it merges, merging the Release Please PR deploys it.
+3. After merge, use the manual Beacon workflow for Development. Production promotion requires separate approval.
 
 ## Commit messages
 
@@ -82,7 +82,7 @@ Every commit names exactly one of this repository's scopes. They are `SCOPES` in
 | `config` | `config.yml`, the lichess-bot configuration |
 | `runner` | `run.sh`, which fetches the engine release and starts the bot |
 | `checks` | `tools/check-config.py` and the tests |
-| `deploy` | The release-to-Lichess workflow and `jaws.yaml` |
+| `deploy` | Beacon builds, deployment and acceptance checks |
 | `repo` | README, CONTRIBUTING, AGENTS, commitlint, the PR and issue templates, and repository tooling |
 | `deps` | Dependency updates, mostly Dependabot's |
 | `release` | Release Please's release pull requests and its config |
@@ -103,7 +103,7 @@ Open issues from the forms: **Bug**, **Feature** or **Task**. Blank issues are o
 
 [Release Please](https://github.com/googleapis/release-please) keeps a release
 pull request open with the next version and the changelog. Merging it tags the
-version and deploys it to the bot (`release-to-lichess.yml`). It owns
+version. Beacon handles deployment separately. Release Please owns
 `CHANGELOG.md`; nobody edits that file by hand.
 
 The release pull request is authored by the `braveheart-chess-release-bot`

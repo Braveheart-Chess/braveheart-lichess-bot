@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.2.3...v0.3.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deploy:** verify production archive access without a live game
+
+### Features
+
+* **deploy:** add an offline beacon development candidate ([d41128c](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/d41128c33863c063081d7ed2600060eea68eadfa))
+* **deploy:** declare the platform release operation ([#37](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/37)) ([81e3647](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/81e3647595e71392fcecb3af461b0f580f1e6afc))
+
+
+### Bug Fixes
+
+* **deploy:** verify production archive access without a live game ([b459eff](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/b459eff25d34d0a838697f2dcbc2d0a9ff2f8cd3))
+
 ## [0.2.3](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.2.2...v0.2.3) (2026-11-30)
 
 

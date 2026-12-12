@@ -1,5 +1,33 @@
 # Braveheart bot release checks
 
+## From pull request to Production
+
+**Pull requests stop at verification.** After merge, the owner starts a fresh
+[candidate build](../.github/workflows/beacon-development.yml) on protected
+`main`. Beacon promotes the same image digest from Development to Production.
+Neither a merge nor a Release Please tag deploys the bot.
+
+```mermaid
+flowchart TD
+    PR([Pull request]) --> CI["CI • commits and PR title<br/>Ruff, tests, ShellCheck<br/>run.sh --check"]
+    PR -->|Build inputs change| Build
+    Manual([Manual dispatch on main]) --> Build
+    Build["build.py<br/>Check engine and weights<br/>Build Linux image"] --> Smoke
+    Smoke["verify_image.py + bot.py<br/>Offline UCI, loaded net<br/>and legal self-game"] --> Transfer
+    Transfer["Verify artifact transfer<br/>Digest and file hashes"]
+    Transfer -->|Pull request| Stop([Checks only • no publish])
+    Transfer -->|Manual dispatch| Publish["Core publishes to Dev<br/>One digest to Beacon"]
+    Publish --> Dev["Development • offline<br/>acceptance.py --stage dev<br/>Check archived game"]
+    Dev -->|Pass + owner approval| Prod["Production • live<br/>acceptance.py --stage prod<br/>Identity, 5 min healthy<br/>Versioned archive probe"]
+    Prod -->|Checks pass| Done([Promotion complete])
+```
+
+Both stages check that exactly one healthy target runs the approved image,
+engine and weights. A failed [acceptance check](#deployment-receipt) holds
+promotion.
+
+## Where the bot finds its JAWS files
+
 This repository keeps its JAWS files in `.jaws/`. Start at the repository root.
 The launcher resolves the directory relative to `run.sh`. The Python scripts
 find the lock next to themselves, even when called from another directory.

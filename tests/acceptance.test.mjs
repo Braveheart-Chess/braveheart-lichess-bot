@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const lock = JSON.parse(readFileSync("beacon/weights.json"));
 const image = "sha256:" + "a".repeat(64);
@@ -17,9 +19,16 @@ const receipt = {stage: "prod", attempt, image_digest: image, identity_verified:
 
 function check(changes, expected) {
   const data = {...receipt, ...changes};
-  const result = spawnSync("python3", ["-B", "beacon/acceptance.py", "--stage", data.stage,
-    "--image", image, "/dev/stdin"], {input: JSON.stringify(data), encoding: "utf8"});
-  assert.equal(result.status, expected, result.stderr);
+  const dir = mkdtempSync(join(tmpdir(), "acceptance-"));
+  try {
+    const path = join(dir, "receipt.json");
+    writeFileSync(path, JSON.stringify(data));
+    const result = spawnSync("python3", ["-B", "beacon/acceptance.py", "--stage", data.stage,
+      "--image", image, path], {encoding: "utf8"});
+    assert.equal(result.status, expected, result.stderr);
+  } finally {
+    rmSync(dir, {recursive: true});
+  }
 }
 
 test("Production needs a healthy baked target and exact archive proof without a game", () => {

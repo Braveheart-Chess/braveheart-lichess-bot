@@ -120,11 +120,11 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y skopeo
-          archive=jaws-core-v0.21.0-linux-amd64.tar.gz
-          checksum=24941c47351ba129b836dc35b6ddfd5a391b9ce35b4d1b852ca466d9b814da97
+          archive=jaws-core-v0.24.0-linux-amd64.tar.gz
+          checksum=45634e9c3c9512ce750f12b6bd1e32cfcafa9b67957e541302799b1466609d57
           core="$(mktemp -d "$RUNNER_TEMP/jaws-core.XXXXXX")"
           cd "$core"
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/Jaws-Platform/core/releases/download/v0.21.0/$archive"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/Jaws-Platform/core/releases/download/v0.24.0/$archive"
           printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
           tar -xzf "$archive" jaws
           printf '%s\n' "$core" >> "$GITHUB_PATH"
@@ -133,7 +133,7 @@ jobs:
       - *verify_candidate
       - name: Publish and submit the verified image
         id: publication
-        uses: Jaws-Platform/core/.github/actions/publish-image@0d8bc9923ae121e3f693ff5cbd75fe14a49fb4d3 # v0.21.0
+        uses: Jaws-Platform/core/.github/actions/publish-image@d415aa942674887e365ad4085917a2e439445758 # v0.24.0
         with:
           binding: ${{ secrets.JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING }}
           archive: ${{ runner.temp }}/braveheart-candidate/image.oci.tar

@@ -42,10 +42,14 @@ ones you MUST follow.
 
 ```sh
 npm ci
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r .jaws/requirements.txt
+npm run check:jaws    # format, Google docstrings and offline Python tests
 npm run test:commitlint   # the commit rules, the scopes table and the fixtures
 npx commitlint --from origin/main --to HEAD --verbose
 pre-commit run --all-files
-npm test              # the chat greetings fit Lichess's 140-character limit
+npm test              # greeting length and isolated deployment receipts
 shellcheck run.sh
 ./run.sh --check      # lichess-bot accepts the config; the engine advertises its UCI options
 ```

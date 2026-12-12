@@ -7,11 +7,16 @@ connects the engine to Lichess belongs here.
 ## Setup
 
 ```sh
-npm ci                                                          # commitlint and the tests
+npm ci
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r .jaws/requirements.txt
 pre-commit install --hook-type commit-msg --hook-type pre-commit
 ```
 
-The hooks are a convenience. CI is the authoritative check.
+Activate the virtual environment before committing JAWS changes. The local
+hook and CI both run `npm run check:jaws`. See the [JAWS guide](.jaws/README.md)
+for the pinned tools, offline image checks and deployment process.
 
 ## Checks
 
@@ -19,7 +24,7 @@ The hooks are a convenience. CI is the authoritative check.
 | --- | --- | --- |
 | `Commit messages` | commitlint over every commit in `base..head` | `npx commitlint --from origin/main --to HEAD --verbose`, then `npm run test:commitlint` |
 | `PR title` | The title passes commitlint, scope included | |
-| `Tests` | The chat greetings fit Lichess's 140-character limit | `npm test` |
+| `Tests` | Greetings, deployment receipts, Ruff and offline Python tests | `npm test` and `npm run check:jaws` |
 | `Lint` | ShellCheck on `run.sh` | `shellcheck run.sh` |
 | `Bot check` | A full setup, lichess-bot's validation of the config, the engine's UCI options | `./run.sh --check` |
 
@@ -43,7 +48,7 @@ process may hold a token at a time.
 ## Moving to a new engine release
 
 1. Check it: `BRAVEHEART_VERSION=v0.55.0 ./run.sh --check`.
-2. Update `engine_version` and the [weights lock](beacon/README.md) in `beacon/weights.json`
+2. Update `engine_version` and the [weights lock](.jaws/README.md) in `.jaws/weights.json`
    in a `feat` pull request that says what the release changes (link its release
    notes) and quotes the check.
 3. After merge, use the manual Beacon workflow for Development. Production promotion requires separate approval.

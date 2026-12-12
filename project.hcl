@@ -1,4 +1,4 @@
-contract_version = "0.11.0"
+contract_version = "0.16.0"
 project          = "braveheart-lichess-bot"
 
 deployment "release" {

@@ -5,9 +5,8 @@
 #   LICHESS_TOKEN=lip_... ./run.sh --upgrade  # one-time: turn a fresh account into a bot
 #   ./run.sh --check                          # set everything up and validate it; never contacts Lichess
 #
-# The engine is the release the deployed bot plays (container-image.artifact.version
-# in jaws.yaml), for this machine, verified against its
-# published checksum. To play something else:
+# Use the engine release pinned in beacon/weights.json for this machine.
+# Verify its published checksum. Other options include
 #
 #   BRAVEHEART_VERSION=v0.55.0 ./run.sh                          # another release
 #   BRAVEHEART_VERSION=latest ./run.sh                           # the newest release
@@ -82,9 +81,7 @@ else
 
   tag="${BRAVEHEART_VERSION:-}"
   if [ -z "$tag" ]; then
-    # The pin: the only `version: vX.Y.Z` in the project file.
-    tag="$(sed -n 's/^ *version: *\(v[0-9][0-9.]*\).*$/\1/p' "$here/jaws.yaml")"
-    [ -n "$tag" ] || die "jaws.yaml pins no engine release (container-image.artifact.version)"
+    tag="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["engine_version"])' < "$here/beacon/weights.json")"
   elif [ "$tag" = "latest" ]; then
     # releases/latest redirects to releases/tag/<tag>: no API call, so no rate limit.
     latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$ENGINE_REPO/releases/latest")"

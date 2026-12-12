@@ -24,11 +24,10 @@ ones you MUST follow.
 - **Never run the bot with the deployed bot's token.** Exactly one process may
   hold a bot's token; a second one takes its games away. `./run.sh --check`
   needs no token and never contacts Lichess; use it to test changes.
-- **Merging deploys nothing; a release does.** A change to `config.yml` or the
-  engine pin (`container-image.artifact.version`) reaches the bot when the
-  Release Please PR is merged ([README](README.md#the-deployed-bot)). Never
-  merge that PR yourself unless the owner asks: it changes what the live bot
-  plays. Say in your PR what the bot will do differently.
+- **Beacon handles deployment.** Merging a change or publishing a GitHub
+  release does not deploy the bot. Never merge the Release Please PR yourself
+  unless the owner asks. Say in your PR what the bot will do differently.
+  See [the deployed bot](README.md#the-deployed-bot).
 - **Pin only a published engine release.** The pin must be a `vX.Y.Z` release
   of the engine repository with its Linux asset attached; run
   `BRAVEHEART_VERSION=<tag> ./run.sh --check` first, and quote it in the PR.
@@ -55,5 +54,5 @@ shellcheck run.sh
 
 Repository settings and secrets, the release bot, the Lichess account and its
 token, merging the Release Please PR, and anything else that touches the
-deployed bot (jaws's Bot apply, its secrets, its instance).
+deployed bot (Beacon dispatch, its secrets, its instance).
 List them in the PR instead of attempting them.

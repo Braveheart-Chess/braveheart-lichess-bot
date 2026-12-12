@@ -7,7 +7,6 @@ on:
       - .github/workflows/beacon-development.yml
       - beacon/**
       - config.yml
-      - jaws.yaml
 
 permissions: {}
 
@@ -40,7 +39,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y skopeo python3-yaml
+          sudo apt-get install -y skopeo
           docker buildx create --driver docker-container --use
       - name: Build the selected published engine into the bot image
         env:

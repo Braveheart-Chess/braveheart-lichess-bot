@@ -20,8 +20,9 @@ engine; everything that connects it to Lichess lives here.
 | File | What it is |
 | --- | --- |
 | [`config.yml`](config.yml) | The lichess-bot configuration: challenges accepted, the opening book, pondering, the engine's options, the chat greetings |
-| [`jaws.yaml`](jaws.yaml) | The deployed bot: the engine release it plays (the pin), its instance, token, records and logs |
-| [`.github/workflows/release-to-lichess.yml`](.github/workflows/release-to-lichess.yml) | Deploys each release of this repository to the bot |
+| [`beacon/weights.json`](beacon/weights.json) | Published engine version and verified executable and weights |
+| [`project.hcl`](project.hcl) | Beacon release operation and acceptance check |
+| [Beacon workflow](.github/workflows/beacon-development.yml) | Verifies the candidate on pull requests and submits it to Development on manual dispatch |
 | [`run.sh`](run.sh) | Sets up lichess-bot and the engine under `.lichess-bot/` and plays |
 | [`tools/check-config.py`](tools/check-config.py) | What `run.sh --check` runs: lichess-bot's own validation of the config, and the engine's UCI options |
 | [`tests/`](tests) | The chat greetings fit Lichess's message limit (`npm test`) |
@@ -47,11 +48,10 @@ LICHESS_TOKEN=lip_... ./run.sh
 ```
 
 This fetches lichess-bot at the pinned commit (it publishes no release tags),
-installs it into a virtual environment, downloads the Braveheart release the
-deployed bot plays (the pin) for this machine and verifies its checksum, writes
-the config, and starts
-accepting challenges. Leave it running; press Ctrl-C to stop (games in progress
-are resigned by the server after `abort_time`).
+installs it into a virtual environment, downloads the pinned Braveheart release
+for this machine and verifies its checksum. It then writes the config and starts
+accepting challenges. Press Ctrl-C to stop. The server resigns games still
+in progress after `abort_time`.
 
 - **Watch or play:** open `https://lichess.org/@/<bot-username>` and send a
   challenge (standard chess, bullet to rapid, casual or rated). Spectators see
@@ -71,7 +71,7 @@ binaries, and `run.sh` takes one of them.
 
 | Setting | Engine |
 | --- | --- |
-| none | The pinned release, `container-image.artifact.version` in `jaws.yaml` |
+| none | The pinned release, `engine_version` in `beacon/weights.json` |
 | `BRAVEHEART_VERSION=v0.55.0` | That release, for example one you are about to pin |
 | `BRAVEHEART_VERSION=latest` | The newest release |
 | `BRAVEHEART_BIN=/path/to/braveheart` | A binary you built, for example `../braveheart/target/release/braveheart` |
@@ -141,56 +141,21 @@ numbers do not.
 
 ## The deployed bot
 
-`run.sh` plays only while it is running. The deployed bot,
-[jwallace145](https://lichess.org/@/jwallace145), plays from 08:00 to 20:00 UTC
-every day (`lichess-bot.schedule`; outside those hours it is offline). It is one
-`c8a.medium` EC2 instance run by
-[jaws](https://github.com/Jaws-Platform/jaws)
-from this repository's [`jaws.yaml`](jaws.yaml),
-project `braveheart-bot` (the tool's
-[docs/lichess-bot.md](https://github.com/Jaws-Platform/jaws/blob/main/docs/lichess-bot.md)).
-This repository owns the deployment: the engine repository has no workflow,
-file or role for the bot.
+[Braveheart-Bot](https://lichess.org/@/Braveheart-Bot) runs in Braveheart
+Production. The [Beacon build](beacon/build.py) downloads the published Linux
+engine pinned in [the weights lock](beacon/weights.json), checks its checksum
+and packages it with `config.yml`. Its offline check uses 256 MiB for Hash and
+500 ms for Move Overhead.
 
-**What it plays** is the pin, `container-image.artifact.version`: one release of
-the engine repository, its Linux binary checksum-verified and smoke-tested, never
-rebuilt. A newer engine release changes nothing until the pin moves.
+Pull requests verify the image and artifact transfer offline. After merge,
+the owner can run the [Development workflow](.github/workflows/beacon-development.yml)
+from `main`. Production promotion requires separate approval and uses the
+same image digest. Release Please tags the source and updates the
+changelog separately.
 
-**How a change reaches it:**
-
-1. Merge a pull request that changes the pin or `config.yml`.
-2. Release Please updates its release pull request. Merging that is the
-   deliberate act that deploys.
-3. The release runs `Release to Lichess`. It builds an image from the pinned
-   release and the release's `config.yml`, tags it `<pin>-<8 hex digits of the
-   config's SHA-256>` (for example `v0.54.0-3f9c2a1b`), pushes it to ECR, and
-   rolls the bot to it **after the game in progress ends**. If the new image does
-   not come up, the previous one is restarted.
-
-A release that changes neither the pin nor the config deploys nothing.
-
-| What | Where |
-| --- | --- |
-| Engine release | `container-image.artifact.version` |
-| lichess-bot settings | `config.yml`; the entrypoint fills `__VERSION__` with the pinned release |
-| Hash size and move overhead | `engine.hash_mb` and `engine.move_overhead_ms` in the project file, which override `config.yml`'s `uci_options` |
-| lichess-bot's own version | jaws's image, pinned to the same commit as `LICHESS_BOT_REF` in `run.sh` |
-| Instance type, records, logs | The project file. Changing the instance replaces it, so that change also needs a Bot apply in jaws, run while the bot is idle |
-| Token | SSM `/jaws/braveheart-bot/lichess-token` in jaws's production account, never in a file |
-
-Every finished game is shipped to `s3://jaws-braveheart-bot-records/records/`,
-filed under the image tag that played it (`engine=v0.54.0-3f9c2a1b`). Games
-from before the bot moved to this repository are there too, under the same
-keys: they were copied from jaws's old `jwall-engineering-braveheart-records`
-bucket on 2026-11-21, before it was deleted.
-
-To see what is running, from a shell with the production account's AWS
-credentials, in a checkout of jaws:
-
-```sh
-JAWS_SKIP_ROLE_CHECK=1 uv run jaws --config config.yaml \
-  bot status   # run next to this repository's jaws.yaml
-```
+The Production game archive includes the migrated game history. The owner
+manages both archives separately from this repository. See the
+[deployment and acceptance checks](beacon/README.md) for details.
 
 ## Rating
 

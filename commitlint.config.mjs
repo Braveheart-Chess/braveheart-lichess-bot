@@ -27,7 +27,7 @@ export const SCOPES = {
   config: "config.yml, the lichess-bot configuration",
   runner: "run.sh, which fetches the engine release and starts the bot",
   checks: "tools/check-config.py and the tests",
-  deploy: "The release-to-Lichess workflow and jaws.yaml",
+  deploy: "Beacon builds, deployment and acceptance checks",
   repo: "README, CONTRIBUTING, AGENTS, commitlint, the PR and issue templates, and repository tooling",
   deps: "Dependency updates, mostly Dependabot's",
   release: "Release Please's release pull requests and its config",

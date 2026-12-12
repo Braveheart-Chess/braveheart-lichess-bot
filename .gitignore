@@ -11,5 +11,17 @@ secrets.sh
 
 .DS_Store
 
-# jaws run logs and artifacts
-.jaws/
+# Track only reviewed JAWS sources. Keep local runs, logs and evidence private.
+/.jaws/*
+!/.jaws/*.py
+!/.jaws/README.md
+!/.jaws/weights.json
+!/.jaws/requirements.txt
+!/.jaws/ruff.toml
+!/.jaws/tests/
+/.jaws/tests/*
+!/.jaws/tests/*.py
+!/.jaws/tests/*.test.mjs
+.venv/
+__pycache__/
+.ruff_cache/

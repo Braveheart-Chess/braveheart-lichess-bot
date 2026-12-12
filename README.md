@@ -20,7 +20,8 @@ engine; everything that connects it to Lichess lives here.
 | File | What it is |
 | --- | --- |
 | [`config.yml`](config.yml) | The lichess-bot configuration: challenges accepted, the opening book, pondering, the engine's options, the chat greetings |
-| [`beacon/weights.json`](beacon/weights.json) | Published engine version and verified executable and weights |
+| [`.jaws/`](.jaws/README.md) | JAWS build, offline image checks and deployment acceptance |
+| [`.jaws/weights.json`](.jaws/weights.json) | Published engine version and verified executable and weights |
 | [`project.hcl`](project.hcl) | Beacon release operation and acceptance check |
 | [Beacon workflow](.github/workflows/beacon-development.yml) | Verifies the candidate on pull requests and submits it to Development on manual dispatch |
 | [`run.sh`](run.sh) | Sets up lichess-bot and the engine under `.lichess-bot/` and plays |
@@ -71,7 +72,7 @@ binaries, and `run.sh` takes one of them.
 
 | Setting | Engine |
 | --- | --- |
-| none | The pinned release, `engine_version` in `beacon/weights.json` |
+| none | The pinned release, `engine_version` in `.jaws/weights.json` |
 | `BRAVEHEART_VERSION=v0.55.0` | That release, for example one you are about to pin |
 | `BRAVEHEART_VERSION=latest` | The newest release |
 | `BRAVEHEART_BIN=/path/to/braveheart` | A binary you built, for example `../braveheart/target/release/braveheart` |
@@ -107,7 +108,7 @@ it is running and what it is, for example:
 The goodbye carries the engine repository's link. The texts are the `greeting`
 block of `config.yml`; `run.sh` fills `__VERSION__` from `braveheart --version`
 when it writes the config, and the deployed bot's entrypoint
-(jaws) does the same substitution. Lichess caps a chat
+does the same substitution. Lichess caps a chat
 message at 140 characters and lichess-bot silently drops a longer one, so
 `npm test` checks every greeting with a 9-character version filled in. Anyone
 in the chat can also type `!name`, which lichess-bot answers with the engine's
@@ -142,8 +143,8 @@ numbers do not.
 ## The deployed bot
 
 [Braveheart-Bot](https://lichess.org/@/Braveheart-Bot) runs in Braveheart
-Production. The [Beacon build](beacon/build.py) downloads the published Linux
-engine pinned in [the weights lock](beacon/weights.json), checks its checksum
+Production. The [Beacon build](.jaws/build.py) downloads the published Linux
+engine pinned in [the weights lock](.jaws/weights.json), checks its checksum
 and packages it with `config.yml`. Its offline check uses 256 MiB for Hash and
 500 ms for Move Overhead.
 
@@ -155,7 +156,7 @@ changelog separately.
 
 The Production game archive includes the migrated game history. The owner
 manages both archives separately from this repository. See the
-[deployment and acceptance checks](beacon/README.md) for details.
+[deployment and acceptance checks](.jaws/README.md) for details.
 
 ## Rating
 

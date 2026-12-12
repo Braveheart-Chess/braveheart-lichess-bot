@@ -5,7 +5,7 @@
 #   LICHESS_TOKEN=lip_... ./run.sh --upgrade  # one-time: turn a fresh account into a bot
 #   ./run.sh --check                          # set everything up and validate it; never contacts Lichess
 #
-# Use the engine release pinned in beacon/weights.json for this machine.
+# Use the engine release pinned in .jaws/weights.json for this machine.
 # Verify its published checksum. Other options include
 #
 #   BRAVEHEART_VERSION=v0.55.0 ./run.sh                          # another release
@@ -44,6 +44,14 @@ if [ "$mode" = "--check" ]; then
 fi
 : "${LICHESS_TOKEN:?set LICHESS_TOKEN to a Lichess API token with the bot:play scope}"
 
+# Resolve the default before fetching anything, even outside the repository.
+if [ -z "${BRAVEHEART_BIN:-}" ]; then
+  tag="${BRAVEHEART_VERSION:-}"
+  if [ -z "$tag" ]; then
+    tag="$(cd "$here/.jaws" && python3 -B -c 'from acceptance import load_lock; print(load_lock()["engine_version"])')"
+  fi
+fi
+
 # lichess-bot, at the pinned commit. A checkout left at another commit (the
 # pin was bumped since) is moved to it, and its requirements reinstalled.
 if [ "$(git -C "$work" rev-parse --verify --quiet HEAD 2>/dev/null || true)" != "$LICHESS_BOT_REF" ]; then
@@ -79,10 +87,7 @@ else
     *) die "Braveheart publishes no release binary for $(uname -s) $(uname -m); build the engine and set BRAVEHEART_BIN" ;;
   esac
 
-  tag="${BRAVEHEART_VERSION:-}"
-  if [ -z "$tag" ]; then
-    tag="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["engine_version"])' < "$here/beacon/weights.json")"
-  elif [ "$tag" = "latest" ]; then
+  if [ "$tag" = "latest" ]; then
     # releases/latest redirects to releases/tag/<tag>: no API call, so no rate limit.
     latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$ENGINE_REPO/releases/latest")"
     tag="${latest##*/}"

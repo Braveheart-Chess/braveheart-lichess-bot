@@ -5,8 +5,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/beacon-development.yml
-      - beacon/**
+      - .jaws/**
       - config.yml
+      - project.hcl
+      - run.sh
 
 permissions: {}
 
@@ -24,6 +26,7 @@ jobs:
     outputs:
       artifact-id: ${{ steps.archive.outputs.artifact-id }}
       digest: ${{ steps.identity.outputs.digest }}
+      archive-sha256: ${{ steps.identity.outputs.archive-sha256 }}
       evidence: ${{ steps.identity.outputs.evidence }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,17 +48,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          /usr/bin/python3 beacon/build.py jaws-template/src/jaws/kinds/lichess_bot \
+          /usr/bin/python3 .jaws/build.py jaws-template/src/jaws/kinds/lichess_bot \
             "$RUNNER_TEMP/braveheart-engine" "$RUNNER_TEMP/braveheart-candidate"
       - name: Verify the exact image in offline mode
         id: identity
         run: |
           output="$RUNNER_TEMP/braveheart-candidate"
-          /usr/bin/python3 beacon/verify_image.py "$output"
+          /usr/bin/python3 .jaws/verify_image.py "$output"
           digest="$(jq -er .image_digest "$output/evidence.json")"
+          archive="$(sha256sum "$output/image.oci.tar" | cut -d' ' -f1)"
           evidence="$(sha256sum "$output/evidence.json" | cut -d' ' -f1)"
           {
             printf 'digest=%s\n' "$digest"
+            printf 'archive-sha256=%s\n' "$archive"
             printf 'evidence=sha256:%s\n' "$evidence"
           } >> "$GITHUB_OUTPUT"
       - name: Preserve the image and its verification record
@@ -91,11 +96,13 @@ jobs:
       - &verify_candidate
         name: Verify the build evidence after transfer
         env:
+          EXPECTED_ARCHIVE: ${{ needs.build.outputs.archive-sha256 }}
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
           EXPECTED_EVIDENCE: ${{ needs.build.outputs.evidence }}
         run: |
           candidate="$RUNNER_TEMP/braveheart-candidate"
           test -s "$candidate/image.oci.tar"
+          test "$(sha256sum "$candidate/image.oci.tar" | cut -d' ' -f1)" = "$EXPECTED_ARCHIVE"
           evidence="$candidate/evidence.json"
           test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
           test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"

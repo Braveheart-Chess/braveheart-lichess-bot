@@ -75,7 +75,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The chat greetings fit Lichess's 140-character limit.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r .jaws/requirements.txt
+      - name: Check JAWS formatting, Google docstrings and offline behavior
+        run: npm run check:jaws
+      # Greetings and the isolated deployment receipt CLI.
       - run: npm test
 
   lint:
@@ -98,7 +104,7 @@ jobs:
         with:
           python-version: "3.13"
       # Sets the bot up exactly as a local run does (lichess-bot at the pinned
-      # commit, the latest engine release, the rendered config), then has
+      # commit, the pinned engine release, the rendered config), then has
       # lichess-bot validate the config and checks that the engine advertises
       # every UCI option the config sets. It never contacts Lichess.
       - run: ./run.sh --check

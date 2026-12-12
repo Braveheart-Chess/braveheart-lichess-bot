@@ -40,6 +40,11 @@ An enrolled worker runs `beacon/acceptance.py --stage dev|prod --image DIGEST RE
 using the owner-pinned acceptance revision. The normal pin is the bot source
 revision associated with the submitted image. The handler
 supplies the stage, running image and engine digests, readiness, singleton
-status and the independently verified archived game. Development uses the
-offline game. Production verifies a live Lichess game and pins both archive
-object versions. The check reads the receipt and weights lock locally.
+status and independent archive evidence. Development still requires the
+offline game. Production requires the expected identity, an uninterrupted
+five-minute bake and an independent exact-version read of a create-only
+archive probe written by the running target. The probe is separate from
+game records. Its SHA-256 covers compact, sorted JSON with the approval UUID
+(`attempt`), `image_digest`, `phase` set to `forward` and numeric `schema` 1.
+The handler binds the receipt to the active approval. No opponent is needed.
+The check reads the receipt and weights lock locally.

@@ -22,7 +22,7 @@ engine; everything that connects it to Lichess lives here.
 | [`config.yml`](config.yml) | The lichess-bot configuration: challenges accepted, the opening book, pondering, the engine's options, the chat greetings |
 | [`.jaws/`](.jaws/README.md) | JAWS build, offline image checks and deployment acceptance |
 | [`.jaws/weights.json`](.jaws/weights.json) | Published engine version and verified executable and weights |
-| [`project.hcl`](project.hcl) | Beacon release operation and acceptance check |
+| [`.jaws/project.hcl`](.jaws/project.hcl) | Beacon release operation and acceptance check |
 | [Beacon workflow](.github/workflows/beacon-development.yml) | Verifies the candidate on pull requests and submits it to Development on manual dispatch |
 | [`run.sh`](run.sh) | Sets up lichess-bot and the engine under `.lichess-bot/` and plays |
 | [`tools/check-config.py`](tools/check-config.py) | What `run.sh --check` runs: lichess-bot's own validation of the config, and the engine's UCI options |

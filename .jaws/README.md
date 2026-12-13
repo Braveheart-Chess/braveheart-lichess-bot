@@ -34,12 +34,18 @@ find the lock next to themselves, even when called from another directory.
 A missing or malformed default lock stops setup. The local launcher still
 supports [explicit engine overrides](../README.md#which-engine-plays).
 
-This layout is a bot convention. Core takes an explicit project file.
-[project.hcl](../project.hcl) stays at the root for enrollment and names
-`.jaws/acceptance.py` as the `release` operation's test. Before the next
-dispatch, the owner must update any pinned packaging paths, review the new
-revision and recheck the hook and lock together. Beacon receives a digest.
-It does not search the checkout for scripts.
+[project.hcl](project.hcl) is the only V2 request. From the repository root,
+validate it with the owner's trusted platform file and Core v0.24.0.
+
+```sh
+jaws core validate --platform "$PLATFORM_HCL" --project .jaws/project.hcl
+```
+
+For earlier revisions use `--project project.hcl`. Keep the release hook
+`.jaws/acceptance.py` relative to the repository root. Stage the declaration
+by its exact path and package the hook with its sibling `weights.json` from
+the same reviewed revision. Recheck those paths before dispatch. Beacon
+receives a digest and does not search the checkout for scripts.
 
 ## Files and settings
 
@@ -104,7 +110,7 @@ and writes `evidence.json` on success. Keep local output and receipts private.
 
 ## From pull request to deployment
 
-1. Changes to `.jaws/**`, the candidate workflow, launcher, project file or
+1. Changes to `.jaws/**`, the candidate workflow, launcher or
    bot config run a read-only build. The smoke test disables pulls and
    networking, rejects startup without a stage secret, then uses an inert
    fixture with `LICHESS_ENABLED=false`. It checks readiness, direct UCI,

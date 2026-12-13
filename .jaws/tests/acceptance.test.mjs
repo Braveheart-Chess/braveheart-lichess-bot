@@ -4,9 +4,17 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const project = readFileSync("project.hcl", "utf8");
+test("the release has one regular JAWS request at the reviewed path", () => {
+  assert.ok(lstatSync(".jaws").isDirectory());
+  assert.ok(lstatSync(".jaws/project.hcl").isFile());
+  for (const other of ["project.hcl", "jaws.hcl", ".jaws/jaws.hcl"]) {
+    assert.equal(lstatSync(other, {throwIfNoEntry: false}), undefined, other);
+  }
+});
+
+const project = readFileSync(".jaws/project.hcl", "utf8");
 const hook = project.match(/acceptance_test\s*=\s*"([^"]+)"/)[1];
 assert.equal(hook, ".jaws/acceptance.py");
 const lock = JSON.parse(readFileSync(".jaws/weights.json"));

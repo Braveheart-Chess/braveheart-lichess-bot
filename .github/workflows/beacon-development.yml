@@ -7,7 +7,6 @@ on:
       - .github/workflows/beacon-development.yml
       - .jaws/**
       - config.yml
-      - project.hcl
       - run.sh
 
 permissions: {}

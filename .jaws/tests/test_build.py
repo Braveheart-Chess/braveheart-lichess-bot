@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 import acceptance
 import build
 from runtime import sha
@@ -110,6 +112,21 @@ class BuildTests(unittest.TestCase):
             self.checksum.write_text(bad)
             with self.assertRaisesRegex(ValueError, "checksum"):
                 build.release_asset(self.root, self.version)
+
+    def test_workflow_inputs_and_transfer(self):
+        """Check hidden changes on PRs and transfer only the verified outputs."""
+        workflow = build.ROOT / ".github/workflows/beacon-development.yml"
+        spec = yaml.load(workflow.read_text(), Loader=yaml.BaseLoader)
+        self.assertIn(".jaws/**", spec["on"]["pull_request"]["paths"])
+        steps = spec["jobs"]["build"]["steps"]
+        [archive] = [step["with"] for step in steps if step.get("id") == "archive"]
+        self.assertEqual(
+            archive["path"].splitlines(),
+            [
+                "${{ runner.temp }}/braveheart-candidate/image.oci.tar",
+                "${{ runner.temp }}/braveheart-candidate/evidence.json",
+            ],
+        )
 
     def test_context(self):
         """Check the exact Docker inputs, unchanged lock bytes and live drain signal."""

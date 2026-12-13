@@ -1,5 +1,5 @@
-# The Braveheart Lichess bot image. JAWS builds this file for linux/amd64,
-# runs .jaws/verify_image.py against the result and publishes that digest.
+# The Braveheart Lichess bot image. JAWS builds this file for linux/amd64, runs
+# the check named in the label below and publishes that digest.
 
 # --- the reviewed engine release, checked against .jaws/weights.json ---------
 FROM python:3.12-slim AS engine
@@ -15,6 +15,8 @@ RUN rm -rf /opt/lichess-bot/.github /opt/lichess-bot/test_bot /opt/lichess-bot/d
 # --- runtime ------------------------------------------------------------------
 FROM python:3.12-slim
 LABEL org.opencontainers.image.description="lichess-bot running a reviewed Braveheart release"
+# JAWS runs this command in the image, offline, and reads its exit code.
+LABEL io.github.jaws-platform.check.v1='["python","/opt/beacon_bot.py","smoke"]'
 # uid/gid 1000: the instance owns the mounted records directory as 1000.
 RUN groupadd --gid 1000 bot && useradd --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin bot
 COPY --from=fetch /opt/lichess-bot /opt/lichess-bot

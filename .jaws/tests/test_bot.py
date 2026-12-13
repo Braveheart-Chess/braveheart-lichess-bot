@@ -20,6 +20,27 @@ with patch.dict(sys.modules, entrypoint=MagicMock()):
 class BotTests(unittest.TestCase):
     """Isolate the container entrypoint and engines from the workstation."""
 
+    def test_build_check_needs_no_environment(self):
+        """Run offline with an inert token, whatever the environment says."""
+        env = {"JAWS_CHECK": "build", "ENGINE_VERSION": "v1.2.3", "LICHESS_TOKEN": "real"}
+        seen = {}
+
+        def config():
+            seen.update(os.environ)
+            raise ValueError("stop before the engine")
+
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch.object(sys, "argv", ["bot.py", "smoke"]),
+            patch.object(bot, "offline_config", config),
+            patch.object(bot.entrypoint, "main") as live,
+            self.assertRaisesRegex(ValueError, "stop before"),
+        ):
+            bot.main()
+        live.assert_not_called()
+        self.assertEqual(seen["LICHESS_ENABLED"], "false")
+        self.assertEqual(seen["LICHESS_TOKEN"], "build-check-fixture")
+
     def test_mode(self):
         """Only ordinary live startup may delegate to the original draining process."""
         with patch.object(bot.entrypoint, "main") as live, patch.dict(os.environ, {}, clear=True):

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    uses: Jaws-Platform/core/.github/workflows/container-release.yml@e19c0270ec42c02af079dbd8f117d4bfc9758654
+    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.34.0
     permissions:
       contents: read
       id-token: write

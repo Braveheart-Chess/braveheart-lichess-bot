@@ -1,12 +1,8 @@
-"""Verify OCI, Docker and offline evidence checks with synthetic local inputs."""
+"""Verify Docker and offline evidence checks with synthetic local inputs."""
 
-import io
 import json
 import subprocess
-import tarfile
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import call, patch
 
 import verify_image as verify
@@ -17,38 +13,6 @@ from runtime import MISSING_SECRET, READY, sha
 
 class ImageTests(unittest.TestCase):
     """Simulate image transfer without credentials or a running Docker daemon."""
-
-    def test_manifest(self):
-        """Reject a damaged index and a different loaded config, even with the right tag."""
-        config = b'{"architecture":"amd64"}'
-        child = json.dumps({"config": {"digest": sha(config)}}).encode()
-        index = json.dumps(
-            {
-                "manifests": [
-                    {"digest": sha(child), "platform": {"architecture": "amd64", "os": "linux"}}
-                ]
-            }
-        ).encode()
-        with tempfile.TemporaryDirectory() as tmp, patch.object(verify, "command") as run:
-            path = Path(tmp) / "image.oci.tar"
-            with tarfile.open(path, "w") as archive:
-                for name, data in [
-                    ("index.json", index),
-                    ("blobs/sha256/" + sha(child)[7:], child),
-                ]:
-                    member = tarfile.TarInfo(name)
-                    member.size = len(data)
-                    archive.addfile(member, io.BytesIO(data))
-            with self.assertRaisesRegex(ValueError, "packaged bytes"):
-                verify.load_image(path, sha(b"other"))
-            run.assert_not_called()
-            run.side_effect = ["", b"other"]
-            with self.assertRaisesRegex(ValueError, "Loaded image config"):
-                verify.load_image(path, sha(index))
-            run.side_effect = ["", config, "daemon-id"]
-            self.assertEqual(
-                verify.load_image(path, sha(index)), ("daemon-id", sha(child), sha(config))
-            )
 
     def test_container(self):
         """Require a specific startup failure, no network, no restarts and cleanup."""
@@ -122,13 +86,11 @@ class ImageTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 verify.verify_evidence(report | change, lock, settings)
 
-    def test_build_inputs(self):
-        """Stop before Docker on absent or inconsistent build metadata."""
-        with tempfile.TemporaryDirectory() as tmp, patch.object(verify, "load_image") as load:
-            path = Path(tmp)
-            with self.assertRaises(FileNotFoundError):
-                verify.smoke(path)
-            (path / "inputs.json").write_text('{"weights_lock":{}}')
-            with self.assertRaisesRegex(ValueError, "Build inputs"):
-                verify.smoke(path)
-            load.assert_not_called()
+    def test_workflow_inputs(self):
+        """Stop before Docker on a missing JAWS variable or an invalid digest."""
+        with patch.object(verify, "command") as run, patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(SystemExit):
+                verify.main()
+            with self.assertRaisesRegex(ValueError, "digest"):
+                verify.smoke("jaws-candidate:1", "latest")
+            run.assert_not_called()

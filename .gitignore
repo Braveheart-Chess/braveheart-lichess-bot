@@ -23,6 +23,9 @@ secrets.sh
 /.jaws/tests/*
 !/.jaws/tests/*.py
 !/.jaws/tests/*.test.mjs
+!/.jaws/image/
+/.jaws/image/*
+!/.jaws/image/entrypoint.py
 .venv/
 __pycache__/
 .ruff_cache/

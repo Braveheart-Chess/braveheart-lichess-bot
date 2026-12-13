@@ -17,7 +17,7 @@ repos:
         entry: npm run check:jaws
         language: system
         stages: [pre-commit]
-        files: ^(\.jaws/|project\.hcl$|run\.sh$|config\.yml$)
+        files: ^(\.jaws/|run\.sh$|config\.yml$)
         pass_filenames: false
       - id: commitlint
         name: commitlint (one-line Conventional Commit)

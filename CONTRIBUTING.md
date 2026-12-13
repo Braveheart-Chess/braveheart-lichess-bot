@@ -24,7 +24,7 @@ for the pinned tools, offline image checks and deployment process.
 | --- | --- | --- |
 | `Commit messages` | commitlint over every commit in `base..head` | `npx commitlint --from origin/main --to HEAD --verbose`, then `npm run test:commitlint` |
 | `PR title` | The title passes commitlint, scope included | |
-| `Tests` | Greetings, deployment receipts, Ruff and offline Python tests | `npm test` and `npm run check:jaws` |
+| `Tests` | Greetings, the JAWS request layout, Ruff and offline Python tests | `npm test` and `npm run check:jaws` |
 | `Lint` | ShellCheck on `run.sh` | `shellcheck run.sh` |
 | `Bot check` | A full setup, lichess-bot's validation of the config, the engine's UCI options | `./run.sh --check` |
 
@@ -87,7 +87,7 @@ Every commit names exactly one of this repository's scopes. They are `SCOPES` in
 | `config` | `config.yml`, the lichess-bot configuration |
 | `runner` | `run.sh`, which fetches the engine release and starts the bot |
 | `checks` | `tools/check-config.py` and the tests |
-| `deploy` | Beacon builds, deployment and acceptance checks |
+| `deploy` | Beacon builds, deployment and image checks |
 | `repo` | README, CONTRIBUTING, AGENTS, commitlint, the PR and issue templates, and repository tooling |
 | `deps` | Dependency updates, mostly Dependabot's |
 | `release` | Release Please's release pull requests and its config |

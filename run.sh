@@ -48,7 +48,7 @@ fi
 if [ -z "${BRAVEHEART_BIN:-}" ]; then
   tag="${BRAVEHEART_VERSION:-}"
   if [ -z "$tag" ]; then
-    tag="$(cd "$here/.jaws" && python3 -B -c 'from acceptance import load_lock; print(load_lock()["engine_version"])')"
+    tag="$(cd "$here/.jaws" && python3 -B -c 'from weights import load_lock; print(load_lock()["engine_version"])')"
   fi
 fi
 

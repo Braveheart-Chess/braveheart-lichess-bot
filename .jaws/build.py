@@ -6,8 +6,8 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-from acceptance import load_lock
 from runtime import check_binary
+from weights import load_lock
 
 JAWS = Path(__file__).resolve().parent
 ROOT = JAWS.parent

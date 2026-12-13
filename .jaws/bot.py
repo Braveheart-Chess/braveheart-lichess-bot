@@ -146,6 +146,8 @@ def main():
     if os.environ.get("JAWS_CHECK") == "build":
         # The build check has no host configuration and no stage secret.
         os.environ.update(LICHESS_ENABLED="false", LICHESS_TOKEN="build-check-fixture")
+    if os.environ.get("JAWS_CHECK") == "build":
+        raise ValueError("trial failure ::error::x")
     mode = os.environ.get("LICHESS_ENABLED", "true")
     if mode == "true" and len(sys.argv) == 1:
         entrypoint.main()

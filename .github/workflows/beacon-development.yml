@@ -1,9 +1,9 @@
 name: Braveheart Development candidate
 
-# JAWS builds the Dockerfile named in project.hcl, runs .jaws/verify_image.py
-# against that exact image and, on a manual dispatch from main, publishes the
+# JAWS builds the Dockerfile named in project.hcl, runs the check that the
+# image names in its label and, on a manual dispatch from main, publishes the
 # digest to Development and submits it to Beacon. Pull requests stop after the
-# smoke test. Merges and Release Please tags do not deploy.
+# image check. Merges and Release Please tags do not deploy.
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.32.0
+    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.34.0
     permissions:
       contents: read
       id-token: write

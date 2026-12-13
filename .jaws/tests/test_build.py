@@ -92,17 +92,6 @@ class BuildTests(unittest.TestCase):
                 with self.subTest(change=change), self.assertRaises(ValueError):
                     acceptance.load_lock()
 
-    def test_invalid_settings(self):
-        """Reject out-of-range UCI settings before downloading or launching."""
-        for change in (
-            {"hash_mb": False},
-            {"hash_mb": 4097},
-            {"move_overhead_ms": -1},
-            {"move_overhead_ms": 5001},
-        ):
-            with patch.dict(build.ENGINE_SETTINGS, change), self.assertRaises(ValueError):
-                build.engine_settings()
-
     def test_release_checksum(self):
         """Require a nonempty matching sidecar even on a cache hit."""
         self.assertEqual(build.release_asset(self.root, self.version), self.source)

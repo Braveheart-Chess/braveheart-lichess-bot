@@ -7,25 +7,12 @@ import urllib.request
 from pathlib import Path
 
 from acceptance import load_lock
-from runtime import check_binary, positive_ints
-
-# Offline smoke settings applied by verify_image.py.
-ENGINE_SETTINGS = {"hash_mb": 256, "move_overhead_ms": 500}
+from runtime import check_binary
 
 JAWS = Path(__file__).resolve().parent
 ROOT = JAWS.parent
 ENGINE_REPO = "Braveheart-Chess/braveheart"
 BINARY = "braveheart"
-
-
-def engine_settings():
-    """Validate the offline overrides against the published engine's UCI ranges."""
-    memory = ENGINE_SETTINGS["hash_mb"]
-    overhead = ENGINE_SETTINGS["move_overhead_ms"]
-    positive_ints(hash_mb=memory)
-    if memory > 4096 or type(overhead) is not int or not 0 <= overhead <= 5000:
-        raise ValueError("Expected Hash 1–4096 MiB and Move Overhead 0–5000 ms")
-    return ENGINE_SETTINGS
 
 
 def release_asset(directory, version):
@@ -63,7 +50,6 @@ def main():
     parser.add_argument("download_dir", type=Path)
     parser.add_argument("engine_dir", type=Path)
     args = parser.parse_args()
-    engine_settings()
     lock = load_lock()
     source = release_asset(args.download_dir, lock["engine_version"])
     extract_engine(source, lock, args.engine_dir)

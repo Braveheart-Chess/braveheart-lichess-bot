@@ -14,9 +14,7 @@ test("the release has one regular JAWS request at the reviewed path", () => {
   }
 });
 
-const project = readFileSync(".jaws/project.hcl", "utf8");
-const hook = project.match(/acceptance_test\s*=\s*"([^"]+)"/)[1];
-assert.equal(hook, ".jaws/acceptance.py");
+const hook = ".jaws/acceptance.py";
 const lock = JSON.parse(readFileSync(".jaws/weights.json"));
 const image = "sha256:" + "a".repeat(64);
 const attempt = "12345678-1234-4567-8123-123456789012";

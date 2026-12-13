@@ -22,7 +22,7 @@ engine; everything that connects it to Lichess lives here.
 | [`config.yml`](config.yml) | The lichess-bot configuration: challenges accepted, the opening book, pondering, the engine's options, the chat greetings |
 | [`.jaws/`](.jaws/README.md) | JAWS build, offline image checks and deployment acceptance |
 | [`.jaws/weights.json`](.jaws/weights.json) | Published engine version and verified executable and weights |
-| [`.jaws/project.hcl`](.jaws/project.hcl) | Beacon release operation and acceptance check |
+| [`.jaws/project.hcl`](.jaws/project.hcl) | Beacon release operation |
 | [Beacon workflow](.github/workflows/beacon-development.yml) | Verifies the candidate on pull requests and submits it to Development on manual dispatch |
 | [`run.sh`](run.sh) | Sets up lichess-bot and the engine under `.lichess-bot/` and plays |
 | [`tools/check-config.py`](tools/check-config.py) | What `run.sh --check` runs: lichess-bot's own validation of the config, and the engine's UCI options |
@@ -145,10 +145,10 @@ numbers do not.
 [Braveheart-Bot](https://lichess.org/@/Braveheart-Bot) runs in Braveheart
 Production. The [image build](Dockerfile) downloads the published Linux
 engine pinned in [the weights lock](.jaws/weights.json), checks its checksum
-and packages it with `config.yml`. Its offline check uses 256 MiB for Hash and
-500 ms for Move Overhead.
+and packages it with `config.yml`. The image names an offline
+check that plays a short game with the packaged engine.
 
-Pull requests build and smoke test the image offline. After merge,
+Pull requests build the image and run that check. After merge,
 the owner can run the [Development workflow](.github/workflows/beacon-development.yml)
 from `main`. Production promotion requires separate approval and uses the
 same image digest. Release Please tags the source and updates the

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deploy:** move the bot release request into .jaws
+
+### Features
+
+* **deploy:** move the bot release request into .jaws ([20d0a10](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/20d0a10c0df3a62252b761b6e07e1f3377870711))
+
 ## [0.3.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.2.3...v0.3.0) (2026-12-12)
 
 

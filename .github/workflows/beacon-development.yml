@@ -1,11 +1,17 @@
 name: Braveheart Development candidate
 
+# JAWS builds the Dockerfile named in project.hcl, runs .jaws/verify_image.py
+# against that exact image and, on a manual dispatch from main, publishes the
+# digest to Development and submits it to Beacon. Pull requests stop after the
+# smoke test. Merges and Release Please tags do not deploy.
+
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/beacon-development.yml
       - .jaws/**
+      - Dockerfile
       - config.yml
       - run.sh
 
@@ -16,134 +22,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
+  release:
+    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.32.0
     permissions:
       contents: read
-    outputs:
-      artifact-id: ${{ steps.archive.outputs.artifact-id }}
-      digest: ${{ steps.identity.outputs.digest }}
-      archive-sha256: ${{ steps.identity.outputs.archive-sha256 }}
-      evidence: ${{ steps.identity.outputs.evidence }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Jaws-Platform/jaws
-          ref: 14a4cb44304e477aa9c45dc751103a766e815388
-          path: jaws-template
-          persist-credentials: false
-          sparse-checkout: src/jaws/kinds/lichess_bot
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y skopeo
-          docker buildx create --driver docker-container --use
-      - name: Build the selected published engine into the bot image
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          /usr/bin/python3 .jaws/build.py jaws-template/src/jaws/kinds/lichess_bot \
-            "$RUNNER_TEMP/braveheart-engine" "$RUNNER_TEMP/braveheart-candidate"
-      - name: Verify the exact image in offline mode
-        id: identity
-        run: |
-          output="$RUNNER_TEMP/braveheart-candidate"
-          /usr/bin/python3 .jaws/verify_image.py "$output"
-          digest="$(jq -er .image_digest "$output/evidence.json")"
-          archive="$(sha256sum "$output/image.oci.tar" | cut -d' ' -f1)"
-          evidence="$(sha256sum "$output/evidence.json" | cut -d' ' -f1)"
-          {
-            printf 'digest=%s\n' "$digest"
-            printf 'archive-sha256=%s\n' "$archive"
-            printf 'evidence=sha256:%s\n' "$evidence"
-          } >> "$GITHUB_OUTPUT"
-      - name: Preserve the image and its verification record
-        id: archive
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: braveheart-candidate-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/braveheart-candidate/image.oci.tar
-            ${{ runner.temp }}/braveheart-candidate/evidence.json
-          if-no-files-found: error
-          retention-days: ${{ github.event_name == 'pull_request' && 1 || 14 }}
-          compression-level: 0
-
-  verify-transfer:
-    if: github.event_name == 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - &require_candidate_id
-        name: Require one build artifact ID
-        shell: bash
-        env:
-          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
-        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
-      - &download_candidate
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact-id }}
-          path: ${{ runner.temp }}/braveheart-candidate
-          merge-multiple: true
-      - &verify_candidate
-        name: Verify the build evidence after transfer
-        env:
-          EXPECTED_ARCHIVE: ${{ needs.build.outputs.archive-sha256 }}
-          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
-          EXPECTED_EVIDENCE: ${{ needs.build.outputs.evidence }}
-        run: |
-          candidate="$RUNNER_TEMP/braveheart-candidate"
-          test -s "$candidate/image.oci.tar"
-          test "$(sha256sum "$candidate/image.oci.tar" | cut -d' ' -f1)" = "$EXPECTED_ARCHIVE"
-          evidence="$candidate/evidence.json"
-          test "$(jq -er .image_digest "$evidence")" = "$EXPECTED_DIGEST"
-          test "sha256:$(sha256sum "$evidence" | cut -d' ' -f1)" = "$EXPECTED_EVIDENCE"
-
-  publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
       id-token: write
-    steps:
-      - name: Install the pinned JAWS Core client and OCI tooling
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y skopeo
-          archive=jaws-core-v0.24.0-linux-amd64.tar.gz
-          checksum=45634e9c3c9512ce750f12b6bd1e32cfcafa9b67957e541302799b1466609d57
-          core="$(mktemp -d "$RUNNER_TEMP/jaws-core.XXXXXX")"
-          cd "$core"
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/Jaws-Platform/core/releases/download/v0.24.0/$archive"
-          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
-          tar -xzf "$archive" jaws
-          printf '%s\n' "$core" >> "$GITHUB_PATH"
-      - *require_candidate_id
-      - *download_candidate
-      - *verify_candidate
-      - name: Publish and submit the verified image
-        id: publication
-        uses: Jaws-Platform/core/.github/actions/publish-image@d415aa942674887e365ad4085917a2e439445758 # v0.24.0
-        with:
-          binding: ${{ secrets.JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING }}
-          archive: ${{ runner.temp }}/braveheart-candidate/image.oci.tar
-          tag: ci-${{ github.run_id }}
-          digest: ${{ needs.build.outputs.digest }}
-          evidence-digest: ${{ needs.build.outputs.evidence }}
-          request-id: braveheart-ci-${{ github.run_id }}
-      - name: Record the digest and Beacon release ID
-        env:
-          IMAGE_DIGEST: ${{ steps.publication.outputs.digest }}
-          RELEASE_ID: ${{ steps.publication.outputs.release-id }}
-        run: |
-          printf 'Development image %s\n\nBeacon release %s\n' \
-            "$IMAGE_DIGEST" "$RELEASE_ID" >> "$GITHUB_STEP_SUMMARY"
+    with:
+      publish: ${{ github.event_name == 'workflow_dispatch' }}
+    secrets:
+      binding: ${{ secrets.JAWS_BEACON_PUBLIC_DEVELOPMENT_BINDING }}

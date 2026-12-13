@@ -141,6 +141,8 @@ def self_game(binary, cwd, options):
 
 def main():
     """Delegate live play and draining to the pinned entrypoint or run offline."""
+    if "ENGINE_VERSION" not in os.environ and WEIGHTS_LOCK.is_file():
+        os.environ["ENGINE_VERSION"] = json.loads(WEIGHTS_LOCK.read_text())["engine_version"]
     mode = os.environ.get("LICHESS_ENABLED", "true")
     if mode == "true" and len(sys.argv) == 1:
         entrypoint.main()

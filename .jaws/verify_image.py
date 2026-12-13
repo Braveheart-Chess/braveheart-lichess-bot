@@ -1,9 +1,10 @@
-"""Verify the exported Linux image with all container networking disabled."""
+#!/usr/bin/env python3
+"""Smoke test the image JAWS built, with all container networking disabled."""
 
-import argparse
 import json
+import os
 import subprocess
-import tarfile
+import sys
 import time
 from pathlib import Path
 
@@ -23,49 +24,6 @@ CLEANUP_SECONDS = 20
 def command(*args, timeout=COMMAND_SECONDS, text=True):
     """Capture stdout and propagate command failures to the workflow."""
     return subprocess.run(args, check=True, capture_output=True, text=text, timeout=timeout).stdout
-
-
-def manifest(archive, digest):
-    """Resolve a content-addressed OCI document and verify its raw bytes."""
-    if not DIGEST.fullmatch(digest):
-        raise ValueError("Invalid OCI digest")
-    path = digest.replace("sha256:", "blobs/sha256/", 1)
-    data = archive.extractfile(path if path in archive.getnames() else "index.json").read()
-    if sha(data) != digest:
-        raise ValueError("OCI digest differs from the packaged bytes")
-    return json.loads(data)
-
-
-def load_image(path, digest):
-    """Select exactly one Linux amd64 manifest and match its loaded config bytes."""
-    with tarfile.open(path) as archive:
-        root = manifest(archive, digest)
-        [selected] = [
-            item
-            for item in root["manifests"]
-            if item.get("platform") == {"architecture": "amd64", "os": "linux"}
-        ]
-        child = manifest(archive, selected["digest"])
-    config_id = child["config"]["digest"]
-    tag = "braveheart-offline-smoke:" + digest.split(":")[1]
-    command(
-        "skopeo",
-        "copy",
-        "--override-os",
-        "linux",
-        "--override-arch",
-        "amd64",
-        f"oci-archive:{path}",
-        f"docker-daemon:{tag}",
-    )
-    loaded_config = command(
-        "skopeo", "inspect", "--raw", "--config", f"docker-daemon:{tag}", text=False
-    )
-    if sha(loaded_config) != config_id:
-        raise ValueError("Loaded image config does not match the selected OCI manifest")
-    # Docker's containerd store can identify the loaded image by its manifest.
-    image_id = command("docker", "image", "inspect", tag, "--format", "{{.Id}}").strip()
-    return image_id, selected["digest"], config_id
 
 
 def wait_ready(container):
@@ -144,8 +102,8 @@ def verify_evidence(evidence, lock, settings):
         raise ValueError("Incomplete or inconsistent self-game evidence")
 
 
-def smoke(output):
-    """Bind build inputs and offline results to the exact exported image."""
+def smoke(image, digest):
+    """Bind the offline results to the image JAWS built and will publish."""
     positive_ints(
         command_seconds=COMMAND_SECONDS,
         startup_seconds=STARTUP_SECONDS,
@@ -154,48 +112,41 @@ def smoke(output):
         log_seconds=LOG_SECONDS,
         cleanup_seconds=CLEANUP_SECONDS,
     )
+    if not DIGEST.fullmatch(digest):
+        raise ValueError("Invalid image digest")
     settings = engine_settings()
-    inputs = json.loads((output / "inputs.json").read_text())
     lock = load_lock()
-    if (
-        inputs["weights_lock"] != lock
-        or inputs["engine_release"] != lock["engine_version"]
-        or inputs["engine_settings"] != settings
-    ):
-        raise ValueError("Build inputs differ from this revision")
-    digest = json.loads((output / "build.json").read_text())["containerimage.digest"]
-    image_id, platform, config = load_image(output / "image.oci.tar", digest)
+    image_id = command("docker", "image", "inspect", image, "--format", "{{.Id}}").strip()
     evidence = run_smoke(image_id, settings)
     verify_evidence(evidence, lock, settings)
     return {
         **evidence,
-        "schema_version": 1,
+        "schema_version": 2,
         "scope": "build_runner_offline_smoke",
         "image_digest": digest,
-        "platform_manifest": platform,
-        "config_digest": config,
         "network_mode": "none",
         "restart_count": 0,
         "missing_secret_rejected": True,
-        "build": inputs,
+        "engine_settings": settings,
+        "weights_lock": lock,
     }
 
 
 def main():
-    """Write evidence only after a successful run."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    target = args.output / "evidence.json"
+    """Smoke test JAWS_IMAGE and write JAWS_EVIDENCE only after a successful run."""
     try:
-        evidence = smoke(args.output)
+        image, digest = os.environ["JAWS_IMAGE"], os.environ["JAWS_IMAGE_DIGEST"]
+        evidence = smoke(image, digest)
+    except KeyError as exc:
+        sys.exit(f"Run inside the JAWS release workflow; {exc} is not set")
     except subprocess.CalledProcessError as exc:
         message = exc.stderr or exc.stdout or str(exc)
         if isinstance(message, bytes):
             message = message.decode(errors="replace")
-        parser.exit(1, message.strip() + "\n")
-    target.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
-    print(target)
+        sys.exit(message.strip())
+    target = os.environ.get("JAWS_EVIDENCE")
+    if target:
+        Path(target).write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":

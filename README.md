@@ -143,12 +143,12 @@ numbers do not.
 ## The deployed bot
 
 [Braveheart-Bot](https://lichess.org/@/Braveheart-Bot) runs in Braveheart
-Production. The [Beacon build](.jaws/build.py) downloads the published Linux
+Production. The [image build](Dockerfile) downloads the published Linux
 engine pinned in [the weights lock](.jaws/weights.json), checks its checksum
 and packages it with `config.yml`. Its offline check uses 256 MiB for Hash and
 500 ms for Move Overhead.
 
-Pull requests verify the image and artifact transfer offline. After merge,
+Pull requests build and smoke test the image offline. After merge,
 the owner can run the [Development workflow](.github/workflows/beacon-development.yml)
 from `main`. Production promotion requires separate approval and uses the
 same image digest. Release Please tags the source and updates the

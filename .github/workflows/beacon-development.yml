@@ -1,9 +1,11 @@
 name: Braveheart Development candidate
 
-# JAWS builds the Dockerfile named in project.hcl, runs the check that the
-# image names in its label and, on a manual dispatch from main, publishes the
-# digest to Development and submits it to Beacon. Pull requests stop after the
-# image check. Merges and Release Please tags do not deploy.
+# JAWS checks project.hcl against the owner's template, builds the Dockerfile
+# and runs the check that the image names in its label. On a manual dispatch
+# from main it publishes the digest to Development, submits it to Beacon with
+# the pipeline in project.hcl and follows it until it waits for the owner's
+# approval. Pull requests stop after the image check. Merges and Release Please
+# tags do not deploy.
 
 on:
   workflow_dispatch:
@@ -23,7 +25,7 @@ concurrency:
 
 jobs:
   release:
-    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.34.0
+    uses: Jaws-Platform/core/.github/workflows/container-release.yml@v0.39.0
     permissions:
       contents: read
       id-token: write

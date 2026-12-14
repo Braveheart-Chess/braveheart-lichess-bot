@@ -16,6 +16,7 @@ secrets.sh
 !/.jaws/*.py
 !/.jaws/README.md
 !/.jaws/project.hcl
+!/.jaws/pipeline.hcl
 !/.jaws/weights.json
 !/.jaws/requirements.txt
 !/.jaws/ruff.toml

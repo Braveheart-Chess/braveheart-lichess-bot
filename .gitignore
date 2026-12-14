@@ -22,7 +22,6 @@ secrets.sh
 !/.jaws/tests/
 /.jaws/tests/*
 !/.jaws/tests/*.py
-!/.jaws/tests/*.test.mjs
 !/.jaws/image/
 /.jaws/image/*
 !/.jaws/image/entrypoint.py

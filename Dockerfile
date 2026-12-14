@@ -3,7 +3,7 @@
 
 # --- the reviewed engine release, checked against .jaws/weights.json ---------
 FROM python:3.12-slim AS engine
-COPY .jaws/acceptance.py .jaws/build.py .jaws/runtime.py .jaws/weights.json /src/
+COPY .jaws/build.py .jaws/runtime.py .jaws/weights.py .jaws/weights.json /src/
 RUN python /src/build.py /tmp/downloads /opt/engine
 
 # --- lichess-bot at the commit run.sh pins (it publishes no release tags) ----

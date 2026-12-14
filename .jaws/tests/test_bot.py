@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 
 import chess
 
-from acceptance import load_lock
 from runtime import sha
+from weights import load_lock
 
 with patch.dict(sys.modules, entrypoint=MagicMock()):
     import bot

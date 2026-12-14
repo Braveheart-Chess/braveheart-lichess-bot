@@ -14,8 +14,8 @@ from unittest.mock import patch
 
 import yaml
 
-import acceptance
 import build
+import weights
 from runtime import sha
 
 
@@ -28,7 +28,7 @@ class BuildTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         self.context = self.root / "context"
-        self.lock = acceptance.load_lock()
+        self.lock = weights.load_lock()
         self.version = self.lock["engine_version"]
         self.source = self.root / f"braveheart-{self.version}-x86_64-unknown-linux-gnu.tar.gz"
         blob = b"bin-net"
@@ -46,10 +46,10 @@ class BuildTests(unittest.TestCase):
         """Fail before network access from an unrelated directory, even with a decoy lock."""
         jaws = self.root / ".jaws"
         jaws.mkdir()
-        for name in ("acceptance.py", "build.py", "runtime.py"):
+        for name in ("build.py", "runtime.py", "weights.py"):
             shutil.copy(build.JAWS / name, jaws)
         shutil.copy(build.ROOT / "run.sh", self.root)
-        shutil.copy(acceptance.LOCK, self.root)
+        shutil.copy(weights.LOCK, self.root)
         for command in (
             [self.root / "run.sh", "--check"],
             [sys.executable, jaws / "build.py", ".", "out"],
@@ -80,7 +80,7 @@ class BuildTests(unittest.TestCase):
     def test_invalid_lock(self):
         """Reject mutable versions, invalid digests and ambiguous net selections."""
         path = self.root / "weights.json"
-        with patch.object(acceptance, "LOCK", path):
+        with patch.object(weights, "LOCK", path):
             for change in (
                 {"engine_version": "latest"},
                 {"offset": -1},
@@ -90,7 +90,7 @@ class BuildTests(unittest.TestCase):
             ):
                 path.write_text(json.dumps(self.lock | change))
                 with self.subTest(change=change), self.assertRaises(ValueError):
-                    acceptance.load_lock()
+                    weights.load_lock()
 
     def test_release_checksum(self):
         """Require a nonempty matching sidecar even on a cache hit."""

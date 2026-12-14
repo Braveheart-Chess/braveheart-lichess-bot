@@ -49,7 +49,7 @@ npm run check:jaws    # format, Google docstrings and offline Python tests
 npm run test:commitlint   # the commit rules, the scopes table and the fixtures
 npx commitlint --from origin/main --to HEAD --verbose
 pre-commit run --all-files
-npm test              # greeting length and isolated deployment receipts
+npm test              # greeting length and the JAWS request layout
 shellcheck run.sh
 ./run.sh --check      # lichess-bot accepts the config; the engine advertises its UCI options
 ```

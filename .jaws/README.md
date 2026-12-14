@@ -19,14 +19,15 @@ flowchart TD
     Smoke["Image check: bot.py smoke<br/>Offline UCI, loaded net<br/>and legal self-game"]
     Smoke -->|Pull request| Stop([Checks only • no publish])
     Smoke -->|Manual dispatch| Publish["JAWS publishes to Dev<br/>One digest to Beacon"]
-    Publish --> Dev["Development • offline<br/>acceptance.py --stage dev<br/>Check archived game"]
-    Dev -->|Pass + owner approval| Prod["Production • live<br/>acceptance.py --stage prod<br/>Identity, 5 min healthy<br/>Versioned archive probe"]
+    Publish --> Dev["Development • offline<br/>Image check: bot.py smoke<br/>in the deployed container"]
+    Dev -->|Pass + owner approval| Prod["Production • live<br/>5 min healthy<br/>Owner's own checks"]
     Prod -->|Checks pass| Done([Promotion complete])
 ```
 
-Both stages check that exactly one healthy target runs the approved image,
-engine and weights. A failed [acceptance check](#deployment-receipt) holds
-promotion.
+Development runs the image check again in the deployed container, with no
+network. Production runs no command from this repository. It needs the owner's
+approval and five healthy minutes, and the owner's deployment tooling checks
+the live stage itself. A failed check holds promotion.
 
 ## What the bot owns
 
@@ -41,9 +42,6 @@ anything is published. The check validates the bot configuration, the engine and
 its weights, and plays a legal game to a result. On failure the reason is in the
 workflow's job summary. Development runs the same command in the deployed
 container. [How image checks work](https://github.com/Jaws-Platform/contract/blob/main/docs/image-check.md)
-
-[acceptance.py](acceptance.py) is not part of the declaration. The owner's
-deployment tooling still runs it after each stage deploys, at a pinned revision.
 
 Validate [project.hcl](project.hcl) from the repository root with the owner's
 trusted platform file:
@@ -61,15 +59,14 @@ jaws core validate --platform "$PLATFORM_HCL" --project .
 | [bot.py](bot.py) | Image entrypoint at `/opt/beacon_bot.py`. Offline UCI timeout defaults to 10 seconds, search depth to 10 plies and game limit to 40 plies. The starting position must be legal and playable. Both sides must move and the game must finish. |
 | [image/entrypoint.py](image/entrypoint.py) | Renders lichess-bot's config from `config.yml` and the environment, then starts lichess-bot. Formerly the JAWS V1 template's. |
 | [runtime.py](runtime.py) | Shared readiness and missing-secret messages, limit validation and byte checks. The image gets this helper and the lock at `/opt/braveheart-weights.json`. |
-| [acceptance.py](acceptance.py) | Standalone deployment gate. Validates the adjacent lock and an enrolled handler's receipt. The launcher and build also use its lock reader. |
+| [weights.py](weights.py) | Reads and validates the lock. The launcher, the image build and the tests use it. |
 | [requirements.txt](requirements.txt) and [ruff.toml](ruff.toml) | Pinned local and CI test tools, formatting and Google docstring rules. |
-| [tests/](tests/) | Python tests use synthetic archives and UCI replies. Node runs the receipt CLI in isolation with only the hook and lock. |
+| [tests/](tests/) | Python tests use synthetic archives and UCI replies. |
 
 Edit the settings at the top of the relevant Python file in a pull request.
 Timeouts and search depth take positive integers. Allow at
 least two plies. Keep live bot options in [config.yml](../config.yml).
-Stage secrets, identity and enrollment remain external. The acceptance
-requirements have no runtime overrides.
+Stage secrets, identity and enrollment remain external.
 
 ## Local checks
 
@@ -98,23 +95,4 @@ docker build --platform linux/amd64 -t braveheart-candidate:local .
 jaws core check --image braveheart-candidate:local
 ```
 
-Keep local evidence and receipts private.
-
-## Deployment receipt
-
-The owner pins the acceptance revision and supplies a stage, image digest
-and receipt. The check runs locally with the standard library.
-
-```sh
-python -I .jaws/acceptance.py --stage dev --image "$DIGEST" "$RECEIPT"
-```
-
-Both stages require one healthy, ready target and exact image, stage, engine,
-executable and effective weights. Development requires independent readback
-of the completed offline game. Production (`--stage prod`) requires verified
-identity, at least 300 uninterrupted seconds and independent exact-version
-readback of a create-only archive probe. The probe hashes compact sorted
-JSON containing the approval UUID (`attempt`), `image_digest`, `phase` set
-to `forward` and numeric `schema` 1. It needs no opponent. A failed gate
-holds promotion. Keep the last verified revision and digest available for
-owner-controlled recovery.
+Keep local evidence private.

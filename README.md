@@ -20,7 +20,7 @@ engine; everything that connects it to Lichess lives here.
 | File | What it is |
 | --- | --- |
 | [`config.yml`](config.yml) | The lichess-bot configuration: challenges accepted, the opening book, pondering, the engine's options, the chat greetings |
-| [`.jaws/`](.jaws/README.md) | JAWS build, offline image checks and deployment acceptance |
+| [`.jaws/`](.jaws/README.md) | JAWS build and offline image checks |
 | [`.jaws/weights.json`](.jaws/weights.json) | Published engine version and verified executable and weights |
 | [`.jaws/project.hcl`](.jaws/project.hcl) | Beacon release operation |
 | [Beacon workflow](.github/workflows/beacon-development.yml) | Verifies the candidate on pull requests and submits it to Development on manual dispatch |
@@ -156,7 +156,7 @@ changelog separately.
 
 The Production game archive includes the migrated game history. The owner
 manages both archives separately from this repository. See the
-[deployment and acceptance checks](.jaws/README.md) for details.
+[release checks](.jaws/README.md) for details.
 
 ## Rating
 

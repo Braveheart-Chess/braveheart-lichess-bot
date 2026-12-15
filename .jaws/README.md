@@ -6,34 +6,42 @@
 [candidate build](../.github/workflows/beacon-development.yml) on protected
 `main`. That workflow calls the JAWS Core
 [container release workflow](https://github.com/Jaws-Platform/core/blob/main/docs/container-release.md),
-which reads the inputs in [project.hcl](project.hcl). Beacon promotes the
-same image digest from Development to Production. Neither a merge nor a
-Release Please tag deploys the bot.
+which reads the pipeline in [project.hcl](project.hcl). Beacon takes the same
+image digest through every stage written there. Neither a merge nor a Release
+Please tag deploys the bot.
 
 ```mermaid
 flowchart TD
     PR([Pull request]) --> CI["CI • commits and PR title<br/>Ruff, tests, ShellCheck<br/>run.sh --check"]
     PR -->|Build inputs change| Build
     Manual([Manual dispatch on main]) --> Build
-    Build["JAWS builds the Dockerfile<br/>build.py checks engine and weights"] --> Smoke
+    Build["JAWS checks project.hcl<br/>and builds the Dockerfile<br/>build.py checks engine and weights"] --> Smoke
     Smoke["Image check: bot.py smoke<br/>Offline UCI, loaded net<br/>and legal self-game"]
     Smoke -->|Pull request| Stop([Checks only • no publish])
     Smoke -->|Manual dispatch| Publish["JAWS publishes to Dev<br/>One digest to Beacon"]
     Publish --> Dev["Development • offline<br/>Image check: bot.py smoke<br/>in the deployed container"]
-    Dev -->|Pass + owner approval| Prod["Production • live<br/>5 min healthy<br/>Owner's own checks"]
-    Prod -->|Checks pass| Done([Promotion complete])
+    Dev -->|Fails| Back([Development goes back])
+    Dev -->|Passes + owner signs| Prod["Production • live<br/>5 healthy minutes"]
+    Prod -->|Fails| Restore([Production goes back])
+    Prod -->|Passes| Done([Release complete])
 ```
 
 Development runs the image check again in the deployed container, with no
 network. Production runs no command from this repository. It needs the owner's
-approval and five healthy minutes, and the owner's deployment tooling checks
-the live stage itself. A failed check holds promotion.
+signed approval and then five minutes without a restart. Five minutes is this
+repository's choice, from the 5 to 30 that the owner allows. When a stage fails,
+Beacon puts it back on the image it ran before.
+
+**To change a value,** edit [project.hcl](project.hcl) in a pull request. CI
+compares it with [pipeline.hcl](pipeline.hcl), a copy of the owner's template,
+and names the line that does not fit. Do not edit the copy: the owner makes a
+new one when the template changes.
 
 ## What the bot owns
 
 JAWS owns the build, artifact transfer, publication and Beacon submission.
 This repository owns what goes into the image and the one command that checks
-it. [project.hcl](project.hcl) names the [Dockerfile](../Dockerfile), which JAWS
+it. [project.hcl](project.hcl) names the stages and the [Dockerfile](../Dockerfile), which JAWS
 builds once for linux/amd64. That image is the one published and promoted.
 
 The Dockerfile's `io.github.jaws-platform.check.v1` label names the check,

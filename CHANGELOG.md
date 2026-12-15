@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* **deploy:** name the image check in a label and drop the smoke script ([#46](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/46)) ([cff0bfd](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/cff0bfde0e8ce98174b7ee573506d263a9239c1b))
+* **deploy:** write out the release pipeline and follow each release through it ([#50](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/50)) ([12697c5](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/12697c59e172b8684e738f502c876cd1e7fe633d))
+
 ## [0.4.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.3.0...v0.4.0) (2026-12-13)
 
 

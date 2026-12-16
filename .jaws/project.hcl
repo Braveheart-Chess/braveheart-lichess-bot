@@ -19,6 +19,6 @@ deployment "release" {
   # Live on Lichess. A running game finishes before the new bot starts.
   stage "prod" {
     approval    = "platform-owner"
-    healthy_for = "5m" # without a restart. The owner allows 5m to 30m
+    healthy_for = "10m" # without a restart. The owner allows 5m to 30m
   }
 }

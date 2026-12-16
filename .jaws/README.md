@@ -21,14 +21,14 @@ flowchart TD
     Smoke -->|Manual dispatch| Publish["JAWS publishes to Dev<br/>One digest to Beacon"]
     Publish --> Dev["Development • offline<br/>Image check: bot.py smoke<br/>in the deployed container"]
     Dev -->|Fails| Back([Development goes back])
-    Dev -->|Passes + owner signs| Prod["Production • live<br/>5 healthy minutes"]
+    Dev -->|Passes + owner signs| Prod["Production • live<br/>10 healthy minutes"]
     Prod -->|Fails| Restore([Production goes back])
     Prod -->|Passes| Done([Release complete])
 ```
 
 Development runs the image check again in the deployed container, with no
 network. Production runs no command from this repository. It needs the owner's
-signed approval and then five minutes without a restart. Five minutes is this
+signed approval and then ten minutes without a restart. Ten minutes is this
 repository's choice, from the 5 to 30 that the owner allows. When a stage fails,
 Beacon puts it back on the image it ran before.
 

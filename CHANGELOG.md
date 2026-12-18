@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.5.0...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* **deploy:** watch a new bot for ten minutes in production ([#51](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/51)) ([e962087](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/e96208776e0f03bbc942f9d99112fcab2eb3ea48))
+
+
+### Bug Fixes
+
+* **deploy:** release through core v0.41.1, which waits longer for beacon ([#53](https://github.com/Braveheart-Chess/braveheart-lichess-bot/issues/53)) ([7a6d51d](https://github.com/Braveheart-Chess/braveheart-lichess-bot/commit/7a6d51d888f9734b7c541c92c80ae26b209154b4))
+
 ## [0.5.0](https://github.com/Braveheart-Chess/braveheart-lichess-bot/compare/v0.4.0...v0.5.0) (2026-12-15)
 
 
